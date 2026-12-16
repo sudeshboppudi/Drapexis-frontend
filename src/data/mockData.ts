@@ -1,0 +1,5 @@
+export const categories=['Men’s Fashion','Women’s Fashion','Kids’ Fashion','Girls’ Fashion','Electronics','Home & Kitchen','Beauty & Personal Care','Footwear & Accessories'];
+export const products=[
+['Cotton Shirt',799,1499,'photo-1598033129183-c4f50c736f10'],['Everyday Dress',999,1999,'photo-1595777457583-95e059d581b8'],['Kids Collection',599,1299,'photo-1519457431-44ccd64a579b'],['Girls Dress',899,1499,'photo-1518831959646-742c3a14ebf7'],['Wireless Headphones',1999,3999,'photo-1505740420928-5e560c06d30e'],['Home Essentials',699,1299,'photo-1494438639946-1ebd1d20bf85'],['Skincare',899,1499,'photo-1608248543803-ba4f8c70ae0b'],['Sneakers',1499,2999,'photo-1542291026-7eec264c27ff']
+].map(([name,price,original,image],id)=>({id,name:String(name),price:Number(price),original:Number(original),image:`https://images.unsplash.com/${image}?auto=format&fit=crop&w=640&q=80`,category:categories[id]}));
+export const money=(n:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
