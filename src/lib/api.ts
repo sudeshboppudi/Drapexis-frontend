@@ -61,3 +61,91 @@ export async function fetchStorefrontData(): Promise<{
     products: rawProducts.map(normalizeProduct),
   };
 }
+
+export interface AuthUser {
+  id: string;
+  name?: string;
+  fullName?: string;
+  email: string;
+  role: "ADMIN" | "SELLER" | "RESELLER" | "CUSTOMER" | string;
+  isApproved?: boolean;
+  status?: string;
+}
+
+const TOKEN_KEY = "drapexis_token";
+
+export function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string) {
+  if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearStoredToken() {
+  if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function loginUser(
+  email: string,
+  password: string,
+): Promise<{
+  token: string;
+  user: AuthUser;
+}> {
+  const res = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || "Login failed");
+  }
+
+  const token = data.token || data.accessToken;
+  const user = data.user || data.data?.user || data;
+  if (token) setStoredToken(token);
+  return { token, user };
+}
+
+export async function registerUser(payload: {
+  name: string;
+  email: string;
+  password: string;
+  role: "CUSTOMER" | "SELLER" | "RESELLER";
+}): Promise<{ token?: string; user?: AuthUser; message?: string }> {
+  const res = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || "Registration failed");
+  }
+
+  const token = data.token || data.accessToken;
+  if (token) setStoredToken(token);
+  return {
+    token,
+    user: data.user || data.data?.user,
+    message: data.message,
+  };
+}
+
+export async function fetchCurrentUser(token: string): Promise<AuthUser> {
+  const res = await fetch(`${API_URL}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || "Session expired");
+  }
+
+  return data.user || data.data || data;
+}
