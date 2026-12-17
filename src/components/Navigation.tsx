@@ -1,0 +1,51 @@
+﻿import {useState} from 'react';
+import {Heart, ShoppingBag, Search, Menu, X} from 'lucide-react';
+import type { AuthUser } from '../lib/api';
+
+type Props = {
+  currentUser: AuthUser | null;
+  categories: string[];
+  saved: number;
+  count: number;
+  browse: (category?:string, section?:string, query?:string)=>void;
+};
+
+export default function Navigation({currentUser,categories,saved,count,browse}:Props) {
+  const [expanded,setExpanded]=useState(false);
+  function choose(category='', section=''){
+    setExpanded(false);
+    browse(category,section);
+    if(section==='Search') document.getElementById('find')?.focus({preventScroll:true});
+  }
+  return <header onKeyDown={e=>{if(e.key==='Escape') setExpanded(false)}}>
+    <a className="brand" href="#top" onClick={()=>setExpanded(false)}>DRAPEXIS</a>
+    <nav aria-label="Shop">
+      <button onClick={()=>choose()}>Shop all</button>
+      <button aria-expanded={expanded} aria-controls="departments"
+        onClick={()=>setExpanded(!expanded)} aria-label="Categories">
+        {expanded?<X size={18}/>:<Menu size={18}/>}<span>Categories</span>
+      </button>
+      {categories.slice(0,2).map(c=><button key={c} onClick={()=>choose(c)}>{c}</button>)}
+    </nav>
+    <div className="actions">
+      <button aria-label="Search" onClick={()=>choose('','Search')}><Search/></button>
+      <button aria-label={'Wishlist '+saved} onClick={()=>choose('','Wishlist')}>
+        <Heart/>{saved>0&&<b>{saved}</b>}
+      </button>
+      <button aria-label={'Bag '+count} onClick={()=>choose('','Bag')}>
+        <ShoppingBag/>{count>0&&<b>{count}</b>}
+      </button>
+      {currentUser ? (
+        <a href={`/${currentUser.role.toLowerCase()}`}>
+          {currentUser.name || currentUser.fullName || currentUser.role}
+        </a>
+      ) : (
+        <a href="/login">Login</a>
+      )}
+    </div>
+    <div id="departments" hidden={!expanded}>
+      <button onClick={()=>choose()}>Shop all</button>
+      {categories.map(c=><button key={c} onClick={()=>choose(c)}>{c}</button>)}
+    </div>
+  </header>
+}
