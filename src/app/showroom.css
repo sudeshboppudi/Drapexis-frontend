@@ -1,0 +1,178 @@
+.drape {
+  --gold: #efc48a;
+  --line: #84613c;
+  background: #0d0b09;
+  color: #fff4e4;
+  min-height: 100vh;
+  font-family: Arial,sans-serif;
+  overflow-wrap: anywhere;
+}
+.drape :is(button,a) {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;padding:8px;transition:color .2s,background .2s}
+.drape :is(button,a):hover,.drape small {color:var(--gold)}
+.drape :focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.drape header,.drape nav,.actions,.stepper,.instruction,.quantity,.find {display:flex;align-items:center;gap:12px}
+.drape header {
+  position:sticky;top:0;z-index:5;justify-content:space-between;
+  padding:12px 4%;background:#0b0907f7;border-bottom:1px solid #efc48a30;flex-wrap:nowrap;
+}
+.drape .brand {font-weight:700;letter-spacing:.2em;font-size:clamp(19px,2vw,34px);padding:0}
+.drape nav {padding:0;flex-wrap:nowrap}
+.drape nav button {font-size:12px;letter-spacing:.1em;text-transform:uppercase;max-width:15vw}
+.actions {gap:4px}
+.actions a {max-width:10vw;white-space:nowrap;overflow:hidden;display:block!important;text-overflow:ellipsis}
+.actions button {position:relative}
+.actions b {position:absolute;top:0;right:0;background:var(--gold);color:black;font-size:11px;padding:1px 5px;border-radius:20px}
+#departments {position:absolute;top:100%;left:0;width:100%;padding:20px 5%;background:#18130f;border-bottom:1px solid var(--line);max-height:65vh;overflow:auto}
+#departments button {padding:14px}
+.stage {
+  height:clamp(490px,48vw,850px);position:relative;isolation:isolate;
+  background:linear-gradient(90deg,#090603bd,transparent 56%),url('/room-light.png') center/100% 100%;
+}
+.pitch {position:absolute;left:5%;top:46%;transform:translateY(-50%);width:35%;animation:arrive .6s ease}
+.drape h1 {font:700 clamp(60px,7.2vw,138px)/.95 Arial,sans-serif;letter-spacing:-.065em;max-width:9ch;margin:0 0 24px}
+.pitch p {font-size:clamp(16px,1.6vw,28px)}
+.pitch strong {margin-left:10px}
+.drape .buy {margin-top:30px;background:linear-gradient(110deg,#d79e5f,#ffe2ae,#e1ad70);color:#140d06;letter-spacing:.16em;text-transform:uppercase;padding:17px 32px;font-weight:bold;border-radius:5px;gap:24px}
+.drape .buy:hover {background:#fff1d7;color:black}
+.viewer {position:absolute;left:62%;transform:translateX(-50%);height:73%;top:0;aspect-ratio:1;display:grid;place-items:center;cursor:grab}
+.viewer>div:last-child {grid-area:1/1;min-width:0;min-height:0}
+.viewer:active {cursor:grabbing}
+.halo {position:absolute;inset:7%;border:3px solid #ffebc8;border-radius:50%;box-shadow:0 0 14px #ffa442,inset 0 0 14px #ffa442,0 0 58px #ffad5366;animation:gleam 4s ease-in-out infinite alternate}
+[data-still=true] .halo {animation:none}
+.fallback {width:65%;height:65%;object-fit:cover;border-radius:50%;z-index:1}
+.stepper,.instruction {position:absolute;font-size:12px;text-transform:uppercase;letter-spacing:.15em}
+.instruction {left:62%;transform:translateX(-50%);bottom:25%;white-space:nowrap;text-shadow:0 1px 5px black}
+.stepper {right:4%;bottom:6%}
+.drape .stepper button,.drape .quantity button {border:1px solid var(--gold);border-radius:40px;background:#110d09aa;min-width:40px}
+.rail {display:flex;gap:1.4vw;padding:14px 4%;border-bottom:1px solid #322618}
+.drape .rail button {flex:1;min-width:0;border:1px solid #403224;background:linear-gradient(135deg,#29211a,#130f0b);border-radius:8px;overflow:hidden;padding:0 12px 0 0;justify-content:flex-start;gap:16px;text-align:left}
+.drape .rail [aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+.rail img {width:35%;height:clamp(65px,6vw,110px);object-fit:cover}
+.drape #collections {padding:56px 5%;scroll-margin-top:74px;min-height:80vh}
+.drape h2 {margin:0 0 16px;font-weight:600;font-size:clamp(28px,3vw,52px)}
+.find {border-bottom:1px solid var(--line);padding:10px 0}
+.find input {width:100%;padding:6px}
+.chips {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0}
+.drape .chips button {font-size:14px;border-radius:6px;padding:9px 12px}
+.chips [aria-pressed=true],.drape .chips button:hover {background:var(--gold);color:black}
+.shelf {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:24px}
+.drape article {position:relative;background:#16120e;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0}
+.drape article img {width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#30271f}
+.drape .save {position:absolute;right:8px;top:8px;background:#100e0acf;border-radius:50%}
+.details {padding:16px}
+.details small {letter-spacing:.04em}
+.quantity {margin-top:16px}
+.quantity button {padding:7px 15px}
+.drape footer {background:#090806;border-top:1px solid #49351e;color:var(--gold);font-size:14px}
+@keyframes arrive {from{opacity:0;translate:0 24px}}
+@keyframes gleam {to{opacity:.64;transform:scale(.975)}}
+@media(max-width:1080px){
+  .drape nav button:nth-child(n+3){display:none}
+  .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:780px){
+  .drape header{padding:10px 3%;gap:4px}
+  .drape nav button:first-child,.drape nav span{display:none}
+  .drape nav{order:-1}
+  .drape .brand{font-size:clamp(13px,4vw,22px);letter-spacing:.1em;margin-right:auto}
+  .actions{gap:0;font-size:12px}
+  .actions a{max-width:16vw}
+  .drape header :is(button,a:not(.brand)){padding:6px}
+  .drape header svg{width:18px}
+  .stage{height:auto;display:flex;flex-direction:column;align-items:center;padding-bottom:24px;background:linear-gradient(transparent 86%,#0d0b09 100%) 0 0/100% min(115vw,570px) no-repeat,url('/room-light.png') 71% top/auto min(115vw,570px) no-repeat}
+  .viewer{position:relative;left:auto;transform:none;order:-2;width:min(86vw,420px);height:auto}
+  .pitch{position:static;transform:none;text-align:center;width:94%;margin-top:16px}
+  .drape h1{font-size:clamp(38px,9vw,60px);max-width:none;margin:0 auto 14px}
+  .instruction{position:static;transform:none;order:-1;font-size:10px;min-height:32px}
+  .stepper{position:static;margin-top:20px}
+  .drape .buy{margin-top:16px;padding:12px 22px;font-size:14px}
+  .drape .rail button{flex-direction:column;padding:0;gap:0}
+  .rail img{width:100%}
+  .rail span{font-size:11px;padding:5px;text-align:center}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .details{padding:10px}
+  .drape #collections{padding:32px 3%}
+  .quantity{gap:4px;flex-wrap:wrap}
+  .drape footer a{margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .drape *{animation:none!important;transition:none!important}
+  .drape article:hover{transform:none}
+}
+
+/* Product photography, shared with the catalogue */
+.drape .viewer{perspective:1000px;cursor:auto;grid-template:100% / 100%}
+.drape .photoFrame{width:74%;height:74%;position:relative;padding:0;border:1px solid #f1c48a;border-radius:14%;overflow:hidden;background:#1d1712;box-shadow:0 24px 30px #0008;cursor:zoom-in;animation:floatPhoto 6s ease-in-out infinite}
+.photoFrame img{width:100%;height:100%;object-fit:cover}
+.drape .pitch h1{font-size:clamp(35px,5vw,86px);max-width:100%;line-height:1.06;letter-spacing:-.045em}
+.drape .pitch small{text-transform:uppercase;letter-spacing:.16em}
+.drape .rail{position:relative;overflow-x:auto;scrollbar-color:#a87947 #18130e}
+.drape .rail button{flex:0 0 calc((100% - 4.2vw)/4)}
+.drape .instruction button{text-transform:uppercase;letter-spacing:.12em;background:#110e0bbf;border-radius:20px}
+.drape .zoom{margin:auto;background:#17130e;color:#fff4e4;border:1px solid #926d42;padding:12px;border-radius:14px;text-align:center}
+.zoom::backdrop{background:#000c}
+.zoom img{width:min(80vw,760px);height:75dvh;object-fit:contain}
+.drape .zoom button{position:absolute;right:12px;top:12px;background:#100d09;border-radius:50%}
+.zoom p{padding-top:10px}
+.noPhoto{display:grid;place-items:center;min-height:80px}
+[data-still=true] .photoFrame,.photoFrame:hover{animation-play-state:paused}
+@keyframes floatPhoto{0%,100%{transform:translateY(1%) rotateY(-8deg)}50%{transform:translateY(-2%) rotateY(8deg)}}
+@media(max-width:780px){.drape .pitch h1{font-size:clamp(28px,7vw,44px)}.drape .rail button{flex-basis:29%}}
+@media(prefers-reduced-motion:reduce){.drape .motion{display:none}}
+
+.drape .stage{overflow:hidden}
+.drape .viewer{perspective:none}
+.spinZone{position:relative;width:100%;height:100%;touch-action:pan-y;cursor:grab;user-select:none;filter:drop-shadow(0 14px 12px #10090670)}
+.spinZone:active{cursor:grabbing}
+.spinZone>img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.drape .viewer .halo{inset:7%;border-width:2px;pointer-events:none}
+.drape .instruction{bottom:22%;background:#100c08cc;border:1px solid #94704980;padding:2px 9px 2px 16px;border-radius:30px;gap:4px;color:#ffe2b4}
+.drape .instruction button{background:transparent}
+.drape .rail{scroll-behavior:smooth}
+.drape .rail img{object-fit:contain;padding:6px}
+.drape article img[src^="/showcase/"]{object-fit:contain;padding:10%;background:radial-gradient(ellipse at 50% 54%,#59402b,#241a12 60%,#100d0a);transition:padding .4s}
+.drape article:hover img[src^="/showcase/"]{padding:7%}
+.drape .rail button[aria-pressed=true]{box-shadow:inset 0 -2px #eec283;background:#382617}
+.drape .pitch h1{font-size:clamp(36px,5.2vw,96px);font-weight:600;letter-spacing:-.05em;line-height:1}
+.drape .pitch small{color:#ffd89e}
+@media(min-width:781px){.drape .viewer{top:1%;height:69%}}
+@media(max-width:780px){.drape .instruction{margin-top:6px}.drape .pitch{margin-top:22px}.drape .pitch h1{font-size:clamp(32px,8vw,50px)}}
+@media(prefers-reduced-motion:reduce){.drape .rail{scroll-behavior:auto}}
+/* Architectural lighting stays behind the controls and product. */
+.drape .roomLight {
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  mix-blend-mode:screen;
+}
+.roomLight::before,.roomLight::after {
+  content:"";position:absolute;inset:0;opacity:.58;
+  transform:translateX(var(--light-shift,0%));
+  transition:transform .65s ease-out;
+  animation:studioPulse 5s ease-in-out infinite alternate;
+}
+.roomLight::before {
+  background:radial-gradient(ellipse 13% 65% at 72% 0%,#ffd08a75,transparent),
+             radial-gradient(ellipse 25% 34% at 62% 44%,#ffa2444d,transparent);
+}
+.roomLight::after {
+  background:radial-gradient(ellipse 24% 3% at 61% 86%,#ffc369aa,transparent),
+             radial-gradient(ellipse 10% 20% at 33% 92%,#ffb74370,transparent);
+  animation-delay:-3s;
+}
+@keyframes studioPulse {from{opacity:.28}to{opacity:.88}}
+.stage[data-still=true] .roomLight::before,.stage[data-still=true] .roomLight::after {
+  animation-play-state:paused;transform:none;transition:none;
+}
+.drape .pitch {text-shadow:0 2px 18px #100904a8}
+.drape .pitch .buy {text-shadow:none}
+.drape .stepper {text-shadow:0 1px 4px black}
+.drape .viewer .halo {border-color:#fff0ca;box-shadow:0 0 9px #ffb651,inset 0 0 12px #ffa442,0 0 46px #ffad534a}
+@media(max-width:780px){
+  .drape .stage {background-color:#0d0b09;background-position:0 0,calc(50% - min(24vw,119px)) top}
+  .drape .roomLight {height:min(115vw,570px);left:-12%;right:-12%}
+  .drape .viewer {width:min(76vw,377px)}
+  .drape .instruction {margin-top:0}
+  .drape .pitch {margin-top:calc(min(115vw,570px) - min(76vw,377px) - 36px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .roomLight::before,.roomLight::after{animation:none;transition:none;transform:none}
+}

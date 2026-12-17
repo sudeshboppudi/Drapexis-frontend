@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import Navigation from '../components/Navigation';
+import Hero, {Photo} from '../components/Hero';
 import { Heart, Search, ShoppingBag } from "lucide-react";
 import {
   categories as mockCategories,
@@ -17,11 +18,6 @@ import {
   getStoredToken,
   UIProduct,
 } from "../lib/api";
-
-const Scene = dynamic(() => import("../components/Scene"), {
-  ssr: false,
-  loading: () => <p>Loading 3D scene…</p>,
-});
 
 export default function Home() {
   const [categories, setCategories] = useState<string[]>(mockCategories);
@@ -60,8 +56,10 @@ export default function Home() {
     }
   }, []);
 
+  const [chosen,choose]=useState<string|null>(null);
   const filtered = products.filter(
     (p) =>
+      (chosen===null || p.id===chosen) &&
       (!cat || p.category === cat) &&
       p.name.toLowerCase().includes(query.toLowerCase()) &&
       (view !== "Wishlist" || wish.includes(p.id)) &&
@@ -73,158 +71,62 @@ export default function Home() {
     return sum + (item?.price ?? 0);
   }, 0);
 
+  function browse(category = "", section = "", query = "") {
+    choose(null);
+    C(category);
+    V(section);
+    Q(query);
+    document.getElementById("collections")?.scrollIntoView();
+  }
+
   return (
-    <main>
-      <aside>DRAPEXIS • SHOPPING IN A NEW DIMENSION</aside>
-      <header>
-        <a className="logo" href="/">
-          DRAPEXIS
-        </a>
-        <label className="search">
-          <Search size={18} />
-          <input
-            placeholder="Search products"
-            value={query}
-            onChange={(e) => {
-              Q(e.target.value);
-              V("");
-            }}
-          />
-        </label>
-        <button onClick={() => V(view === "Wishlist" ? "" : "Wishlist")}>
-          <Heart /> {wish.length}
-        </button>
-        <button onClick={() => V(view === "Bag" ? "" : "Bag")}>
-          <ShoppingBag /> {cart.length}
-        </button>
-        {currentUser ? (
-          <a href={`/${currentUser.role.toLowerCase()}`}>
-            {currentUser.name || currentUser.fullName || currentUser.role}
-          </a>
-        ) : (
-          <a href="/login">Login</a>
-        )}
-      </header>
-      <nav>
-        {categories.map((c) => (
-          <button
-            key={c}
-            onClick={() => {
-              C(cat === c ? "" : c);
-              V("");
-              document.getElementById("collections")?.scrollIntoView();
-            }}
-          >
-            {c}
-          </button>
-        ))}
-      </nav>
-      <section className="hero">
-        <div>
-          <small>THE DRAPEXIS COLLECTION</small>
-          <h1>
-            Discover your
-            <br />
-            next dimension.
-          </h1>
-          <p>Fashion, technology and everyday essentials.</p>
-          <p>Collections from ₹599</p>
-          <a className="cta" href="#collections">
-            Explore collections →
-          </a>
-        </div>
-        <div>
-          <div className="scene">
-            <Scene paused={paused} />
-          </div>
-          <p className="hint">
-            Drag to rotate · Scroll to zoom{" "}
-            <button onClick={() => P(!paused)}>
-              {paused ? "Play" : "Pause"}
-            </button>
-          </p>
-        </div>
-      </section>
+    <main className="drape" id="top">
+      <Navigation currentUser={currentUser} categories={categories}
+        saved={wish.length} count={cart.length} browse={browse}/>
+      <Hero key={cat+view} products={filtered} paused={paused} toggle={()=>P(!paused)}
+        shop={id=>{browse("", "Selected product");choose(id)}}/>
       <section id="collections">
-        <small>EXPLORE DRAPEXIS</small>
-        <h2>{view || cat || "Shop by category"}</h2>
-        <div className="categories">
-          {categories.map((c) => (
-            <button
-              key={c}
-              onClick={() => {
-                C(cat === c ? "" : c);
-                V("");
-              }}
-            >
-              {c}
-            </button>
-          ))}
+        <h2>{view || cat || "New arrivals"}</h2>
+        <label className="find"><Search size={18}/>
+          <input id="find" placeholder="Search products" aria-label="Search products"
+            value={query} onChange={e=>{choose(null);Q(e.target.value);V("Search");C("")}}/>
+        </label>
+        <div className="chips">
+          <button aria-pressed={!cat&&!view} onClick={()=>browse()}>All</button>
+          {categories.map(c=><button key={c} aria-pressed={cat===c}
+            onClick={()=>browse(c===cat?"":c)}>{c}</button>)}
         </div>
-        <button
-          onClick={() => {
-            C("");
-            Q("");
-            V("");
-          }}
-        >
-          Show all products
-        </button>
-        {view === "Bag" && <p>Subtotal: {money(cartSubtotal)}</p>}
-        {(view || cat || query
-          ? [view || cat || "Search results"]
-          : [
-              "Featured products",
-              "Trending products",
-              "New arrivals",
-              "Best sellers",
-              "Special offers",
-            ]
-        ).map((title, i) => (
-          <div key={title}>
-            <h2>{title}</h2>
-            <div className="grid">
-              {(view || cat || query
-                ? filtered
-                : filtered.slice((i % 2) * 4, (i % 2) * 4 + 4)
-              ).map((p) => (
-                <article key={p.id}>
-                  <img src={p.image} alt={p.name} loading="lazy" />
-                  <small>{p.category}</small>
-                  <h3>{p.name}</h3>
-                  <p>
-                    {money(p.price)} <del>{money(p.original)}</del>
-                  </p>
-                  <button
-                    aria-label="Toggle wishlist"
-                    onClick={() =>
-                      W(
-                        wish.includes(p.id)
-                          ? wish.filter((x) => x !== p.id)
-                          : [...wish, p.id],
-                      )
-                    }
-                  >
-                    {wish.includes(p.id) ? "♥" : "♡"}
-                  </button>{" "}
-                  <button
-                    className="cta"
-                    onClick={() =>
-                      B(
-                        view === "Bag"
-                          ? cart.filter((x) => x !== p.id)
-                          : [...cart, p.id],
-                      )
-                    }
-                  >
-                    {view === "Bag" ? "Remove" : "Add to bag"}
+        {view==="Bag" && <p>Subtotal: {money(cartSubtotal)}</p>}
+        <div className="shelf">
+          {filtered.map(p=>{
+            const saved=wish.includes(p.id);
+            const qty=cart.filter(id=>id===p.id).length;
+            return <article key={p.id}>
+              <Photo product={p} lazy/>
+              <button className="save" aria-pressed={saved} aria-label={"Save "+p.name}
+                onClick={()=>W(saved?wish.filter(id=>id!==p.id):[...wish,p.id])}>
+                <Heart fill={saved?"currentColor":"none"}/>
+              </button>
+              <div className="details">
+                <small>{p.category}</small>
+                <h3>{p.name}</h3>
+                <strong>{money(p.price)}</strong>{" "}
+                {p.original>p.price&&<del>{money(p.original)}</del>}
+                <div className="quantity">
+                  {view==="Bag"&&<>
+                    <button aria-label={"Remove one "+p.name}
+                      onClick={()=>B(cart.filter((_,i)=>i!==cart.indexOf(p.id)))}>−</button>
+                    <span>{qty}</span>
+                  </>}
+                  <button onClick={()=>B([...cart,p.id])} aria-label={"Add "+p.name+" to bag"}>
+                    {view==="Bag"?"+":"Add to bag"}
                   </button>
-                </article>
-              ))}
-            </div>
-            {!filtered.length && <p>No products found.</p>}
-          </div>
-        ))}
+                </div>
+              </div>
+            </article>;
+          })}
+        </div>
+        {!filtered.length&&<p>No products found.</p>}
       </section>
       <footer>
         DRAPEXIS · <a href="/seller">Seller</a> ·{" "}
@@ -237,3 +139,4 @@ export default function Home() {
     </main>
   );
 }
+import './showroom.css';
