@@ -1,13 +1,22 @@
 "use client";
-import dynamic from "next/dynamic";
+
 import { useEffect, useState } from "react";
-import { Heart, ShoppingBag, Search } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Heart, Search, ShoppingBag } from "lucide-react";
 import {
   categories as mockCategories,
   products as mockProducts,
   money,
 } from "../data/mockData";
-import { fetchStorefrontData, type UIProduct } from "../lib/api";
+
+import {
+  AuthUser,
+  clearStoredToken,
+  fetchCurrentUser,
+  fetchStorefrontData,
+  getStoredToken,
+  UIProduct,
+} from "../lib/api";
 
 const Scene = dynamic(() => import("../components/Scene"), {
   ssr: false,
@@ -20,6 +29,7 @@ export default function Home() {
     mockProducts.map((p) => ({ ...p, id: String(p.id) })),
   );
   const [isLive, setIsLive] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
   const [query, Q] = useState(""),
     [cat, C] = useState(""),
@@ -38,6 +48,16 @@ export default function Home() {
       .catch((err) => {
         console.warn("Backend unreachable, using mock data:", err);
       });
+
+    const token = getStoredToken();
+    if (token) {
+      fetchCurrentUser(token)
+        .then((u) => setCurrentUser(u))
+        .catch(() => {
+          clearStoredToken();
+          setCurrentUser(null);
+        });
+    }
   }, []);
 
   const filtered = products.filter(
@@ -77,7 +97,13 @@ export default function Home() {
         <button onClick={() => V(view === "Bag" ? "" : "Bag")}>
           <ShoppingBag /> {cart.length}
         </button>
-        <a href="/login">Login</a>
+        {currentUser ? (
+          <a href={`/${currentUser.role.toLowerCase()}`}>
+            {currentUser.name || currentUser.fullName || currentUser.role}
+          </a>
+        ) : (
+          <a href="/login">Login</a>
+        )}
       </header>
       <nav>
         {categories.map((c) => (
