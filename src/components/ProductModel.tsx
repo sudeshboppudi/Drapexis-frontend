@@ -16,12 +16,12 @@ class Guard extends Component<{children:ReactNode; onError:()=>void}>{
 
 export default function ProductModel({url,still,onError}:{url:string;still:boolean;onError:()=>void}){
   return <Guard onError={onError}>
-    <Canvas dpr={[1,1.6]} frameloop={still?'demand':'always'}>
+    <Canvas dpr={[1,2]} gl={{antialias:true}} frameloop={still?'demand':'always'}>
       <hemisphereLight intensity={2}/>
       <directionalLight position={[4,5,4]} intensity={2}/>
       <directionalLight position={[-3,2,-4]} color="#ffda99" intensity={3}/>
       <Suspense fallback={null}><Asset url={url}/></Suspense>
-      <OrbitControls makeDefault enablePan={false} enableZoom={false} autoRotate={!still} autoRotateSpeed={2}/>
+      <OrbitControls makeDefault enablePan={false} enableZoom={false} autoRotate={!still} autoRotateSpeed={4}/>
     </Canvas>
   </Guard>
 }

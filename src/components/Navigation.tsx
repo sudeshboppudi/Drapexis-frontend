@@ -1,4 +1,4 @@
-﻿import {useState} from 'react';
+import {useState} from 'react';
 import {Heart, ShoppingBag, Search, Menu, X} from 'lucide-react';
 import type { AuthUser } from '../lib/api';
 
@@ -18,7 +18,7 @@ export default function Navigation({currentUser,categories,saved,count,browse}:P
     if(section==='Search') document.getElementById('find')?.focus({preventScroll:true});
   }
   return <header onKeyDown={e=>{if(e.key==='Escape') setExpanded(false)}}>
-    <a className="brand" href="#top" onClick={()=>setExpanded(false)}>DRAPEXIS</a>
+    <a className="brand" href="/" onClick={()=>setExpanded(false)}>DRAPEXIS</a>
     <nav aria-label="Shop">
       <button onClick={()=>choose()}>Shop all</button>
       <button aria-expanded={expanded} aria-controls="departments"
