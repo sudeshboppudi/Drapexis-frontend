@@ -1,4 +1,4 @@
-import {getStoredToken} from './api';
+import {clearStoredToken,getStoredToken} from './api';
 import {slugify,type Product} from './catalogue';
 
 const base=(process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000/api').replace(/\/$/,'');
@@ -20,7 +20,7 @@ function options(v:unknown){
   const entries=Array.isArray(v)?v:label(v).split(',');
   return [...new Set(entries.map(x=>label(row(x).name??row(x).value??x)).filter(Boolean))];
 }
-async function request(path:string,signal?:AbortSignal,method='GET',body?:Row,auth=false){
+export async function request(path:string,signal?:AbortSignal,method='GET',body?:Row,auth=false){
   const headers:Record<string,string>={};
   if(auth){
     const token=getStoredToken();
@@ -30,6 +30,11 @@ async function request(path:string,signal?:AbortSignal,method='GET',body?:Row,au
   if(body)headers['Content-Type']='application/json';
   const response=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,
     signal:signal??AbortSignal.timeout(12000),cache:'no-store'});
+  if(auth&&response.status===401&&headers.Authorization==='Bearer '+getStoredToken()){
+    clearStoredToken();
+    location.replace('/login?next='+encodeURIComponent(location.pathname));
+    throw new Error('Please sign in again.');
+  }
   if(!response.ok)throw new Error('Request failed ('+response.status+')');
   return response.status===204?null:response.json();
 }
@@ -45,6 +50,7 @@ export function normalizeProduct(input:unknown,names:Map<string,string>):Product
   function mediaUrl(value:unknown){
     const path=label(row(value).originalUrl??row(value).url??row(value).imageUrl??value);
     if(!path)return '';
+    if(path.startsWith('/showcase/'))return path;
     try{
       const url=new URL(path,base+'/');
       return ['http:','https:'].includes(url.protocol)?url.href:'';
@@ -62,13 +68,15 @@ export function normalizeProduct(input:unknown,names:Map<string,string>):Product
   const first=Array.isArray(p.images)?p.images[0]:undefined;
   const path=label(row(first).originalUrl??row(first).url??row(first).imageUrl??first)||label(p.imageUrl??p.image);
   const image=path.startsWith('/showcase/')?path:mediaUrl(path)||frames[0]||'';
+  const images=[...new Set([image,...(Array.isArray(p.images)?p.images.map(mediaUrl):[])].filter(Boolean))];
+  const specs=specRows(p.specifications);
   const rating=number(p.averageRating??p.rating);
   const stock=number(p.stock??p.stockQuantity??p.quantity);
   const variants=Array.isArray(p.variants)?p.variants.map(row).filter(v=>number(v.stock)!==0):[];
   const category=label(row(p.category).name)||names.get(label(p.categoryId??p.category))||label(p.category)||'Other';
   const slug=label(p.slug)||slugify(name)+'-'+id;
   const discount=number(p.discountPercent);
-  return {id,name,category,slug,price,image,stock,modelUrl,frames,
+  return {id,name,category,slug,price,image,images,specs,stock,modelUrl,frames,
     discountPercent:discount!==undefined&&discount<=100?discount:undefined,
     original:number(p.originalPrice??p.mrp??p.price)??price,
     description:label(p.description),
@@ -134,18 +142,69 @@ export async function categoryInfo(slug:string,signal:AbortSignal){
   };
 }
 
-// Keep shopping routes in one place until the API contract is confirmed.
-export type Collection='cart'|'wishlist';
-export async function readCollection(kind:Collection){
-  return list(await request('/'+kind,undefined,'GET',undefined,true),kind).map(entry=>{
-    const item=row(entry);
-    return {id:label(item.productId??row(item.product).id??item.id??entry),
-      quantity:number(item.quantity)??1};
+
+function specRows(raw:unknown):[string,string][]{
+  if(typeof raw==='string'){
+    const text=raw.trim();
+    if(!text)return [];
+    if(/^[{\[]/.test(text)){
+      try{return specRows(JSON.parse(text))}catch{/* Plain text */}
+    }
+    return text.split(/\r?\n/).filter(Boolean).map(line=>{
+      const i=line.indexOf(':');
+      return i>0?[line.slice(0,i).trim(),line.slice(i+1).trim()]:['Details',line];
+    });
+  }
+  if(Array.isArray(raw))return raw.flatMap(item=>{
+    const r=row(item);
+    return r.value!=null?specRows({[label(r.name??r.key??r.label)||'Details']:r.value}):specRows(item);
+  });
+  return Object.entries(row(raw)).flatMap(([key,value]):[string,string][]=>{
+    const text=Array.isArray(value)?value.map(label).filter(Boolean).join(', '):label(value);
+    return text?[[key,text]]:[];
   });
 }
-export async function changeCollection(kind:Collection,productId:string,remove=false){
-  const path='/'+kind+(remove?'/'+encodeURIComponent(productId):'');
-  await request(path,undefined,remove?'DELETE':'POST',
-    remove?undefined:{productId,...(kind==='cart'?{quantity:1}:{})},true);
+
+export async function productDetail(slug:string,signal:AbortSignal){
+  const payload=row(await request('/products/'+encodeURIComponent(slug),signal));
+  const data=row(payload.data??payload);
+  const product=normalizeProduct(data.product??data,new Map());
+  const names=new Map([[label(row(data.product).categoryId),product.category]]);
+  const related=list(data.similarProducts??data.relatedProducts??[],'products').flatMap(item=>{
+    try{return [normalizeProduct(item,names)]}catch{return []}
+  });
+  return {product,related};
+}
+
+export type Collection='cart'|'wishlist';
+export type Selection={quantity:number;size?:string;color?:string};
+export async function readCollection(kind:Collection){
+  const path=kind==='cart'?'/cart':'/wishlist';
+  return list(await request(path,undefined,'GET',undefined,true),kind).map(entry=>{
+    const item=row(entry);
+    return {id:label(item.productId??row(item.product).id??item.id??entry),
+      itemId:label(item.id),quantity:number(item.quantity)??1};
+  });
+}
+export async function changeCollection(kind:Collection,productId:string,remove=false,
+  selection:Selection={quantity:1},itemId?:string){
+  if(kind==='wishlist'){
+    await setWishlist(productId,remove);
+  }else if(remove){
+    if(!itemId)throw new Error('Missing cart item');
+    await request('/cart/item/'+encodeURIComponent(itemId),undefined,'DELETE',undefined,true);
+  }else{
+    await request('/cart/add',undefined,'POST',{productId,...selection},true);
+  }
   return readCollection(kind);
+}
+
+export function setWishlist(productId:string,remove:boolean){
+  return remove
+    ?request('/wishlist/'+encodeURIComponent(productId),undefined,'DELETE',undefined,true)
+    :request('/wishlist',undefined,'POST',{productId},true);
+}
+export async function savedProducts():Promise<Product[]>{
+  const payload=await request('/wishlist',undefined,'GET',undefined,true);
+  return list(payload,'wishlist').map(item=>normalizeProduct(row(item).product??item,new Map()));
 }

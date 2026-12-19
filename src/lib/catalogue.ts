@@ -22,7 +22,7 @@ export const money=(value:number)=>new Intl.NumberFormat('en-IN',{
 }).format(value);
 
 export type Product=UIProduct & {
-  modelUrl?:string; frames?:string[];
+  images:string[]; specs:[string,string][]; modelUrl?:string; frames?:string[];
   slug:string; description:string; discountPercent?:number; stock?:number; rating?:number;
   popularity?:number; colours:string[]; sizes:string[]; available?:boolean
 };

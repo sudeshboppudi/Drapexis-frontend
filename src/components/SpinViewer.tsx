@@ -33,6 +33,7 @@ export function SpinButton({product,onOpenChange,detail=false}:{
 }
 
 function Player({product:p}:{product:Product}){
+  const [reset,setReset]=useState(0);
   const [broken,setBroken]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
   const [playing,setPlaying]=useState(false);
@@ -67,6 +68,7 @@ function Player({product:p}:{product:Product}){
   return <>
     <div className="spinViewport" data-full={full} data-drag={sequence&&!full}
       onPointerDown={e=>{
+        if(model)setPlaying(false);
         if(!sequence||full||!e.isPrimary||e.button!==0)return;
         setPlaying(false);
         start.current={x:e.clientX,index};
@@ -77,11 +79,14 @@ function Player({product:p}:{product:Product}){
         const delta=(e.clientX-start.current.x)/e.currentTarget.clientWidth;
         setIndex(wrap(start.current.index+Math.round(delta*count)));
       }}>
-      {model?<Model url={p.modelUrl!} still={!playing} onError={()=>setBroken(true)}/>:
+      {model?<Model key={reset} url={p.modelUrl!} still={!playing} onError={()=>setBroken(true)}/>:
         <img key={sequence?'spin':'front'} ref={photo} draggable={false} alt={p.name}
           src={p.image||frames[0]} onError={e=>{if(!sequence)e.currentTarget.alt='Photo unavailable'}}/>}
     </div>
     <div className="spinControls">
+      {(model||sequence)&&<button onClick={()=>{
+        setPlaying(false);setIndex(0);setFull(false);setReset(n=>n+1);
+      }}>Reset</button>}
       {sequence&&<button aria-label="Previous angle" onClick={()=>step(-1)}><ChevronLeft/></button>}
       {(sequence||model)&&!full&&<button onClick={()=>setPlaying(!playing)}>
         {playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}
