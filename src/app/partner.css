@@ -34,3 +34,13 @@
 .ptPages{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px}
 @media(max-width:980px){.ptMetrics,.ptCatalog{grid-template-columns:repeat(2,minmax(0,1fr))}.ptSplit{grid-template-columns:100%}}
 @media(max-width:560px){.ptCatalog{grid-template-columns:100%}.partner header{gap:12px;padding:16px 4%}.partner header span{display:none}.ptMetrics{gap:10px}.ptBody{padding-top:32px}.partner button{padding:9px}.ptPair{gap:8px}}
+
+.ptWorkspace{display:grid;grid-template-columns:158px minmax(0,1fr);gap:26px;align-items:start}
+.ptWorkspace nav{position:sticky;top:20px;display:grid;justify-content:stretch;gap:6px;padding:0}
+.ptWorkspace nav a{padding:11px 12px;border-left:2px solid #86633966;color:#d5c4ad}
+.ptWorkspace nav a:hover,.ptWorkspace nav a:focus-visible{background:#e0b97712;border-color:var(--gold);color:var(--gold)}
+.ptWorkspace [id]{scroll-margin-top:24px}
+.ptWorkspace>div>.ptPanel{margin-bottom:20px}
+.reviewButtons{display:flex;gap:8px;flex-wrap:wrap;text-transform:capitalize}
+.reviewButtons button[aria-pressed=true]{color:#1e160e;background:var(--gold)}
+@media(max-width:1180px){.ptWorkspace{grid-template-columns:100%}.ptWorkspace nav{display:flex;justify-content:flex-start;position:static;overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}}

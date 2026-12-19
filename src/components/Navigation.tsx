@@ -34,7 +34,7 @@ export default function Navigation({currentUser,categories,saved,count,browse}:P
       <button aria-label={'Wishlist '+saved} onClick={()=>location.assign('/wishlist')}>
         <Heart/>{saved>0&&<b>{saved}</b>}
       </button>
-      <button aria-label={'Bag '+count} onClick={()=>choose('','Bag')}>
+      <button aria-label={'Bag '+count} onClick={()=>location.assign('/cart')}>
         <ShoppingBag/>{count>0&&<b>{count}</b>}
       </button>
       {currentUser ? (

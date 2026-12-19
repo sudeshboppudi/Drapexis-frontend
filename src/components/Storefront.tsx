@@ -93,6 +93,14 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
     return ()=>{active=false};
   },[currentUser,attempt]);
 
+  useEffect(()=>{
+    if(!productSlug)return;
+    const code=new URLSearchParams(location.search).get('ref');
+    if(code&&/^DRP-[A-Z0-9]{1,12}$/.test(code)){
+      try{sessionStorage.setItem('drapexis-last-link',JSON.stringify({code,slug:productSlug}))}catch{}
+    }
+  },[productSlug]);
+
   async function update(kind:Collection,p:Product,remove=false,selection?:Selection){
     if(!getStoredToken()){router.push('/login?next='+encodeURIComponent(location.pathname+location.hash));return}
     if(busy)return;
@@ -108,6 +116,15 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
     try{
       const items=await changeCollection(kind,p.id,remove,selection,lines.find(line=>line.id===p.id)?.itemId);
       sync(kind,items);
+      if(kind==='cart'&&!remove){
+        try{
+          const link=JSON.parse(sessionStorage.getItem('drapexis-last-link')||'null');
+          if(link?.slug===p.slug){
+            sessionStorage.setItem('drapexis-order-ref',JSON.stringify({...link,userId:currentUser.id}));
+            sessionStorage.removeItem('drapexis-last-link');
+          }
+        }catch{}
+      }
       setNotice(p.name+(remove?' removed from ':' added to ')+kind+'.');
     }catch{setNotice('Could not confirm the '+kind+' update. Refresh to check its status.')}
     finally{setBusy(false)}
@@ -120,7 +137,7 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
   }
   useEffect(()=>{
     if(!slug&&!productSlug){
-      if(location.hash==='#bag')setView('Bag');
+      if(location.hash==='#bag')location.replace('/cart');
       if(location.hash==='#search')document.getElementById('find')?.focus();
       if(location.hash==='#bag'||location.hash==='#search')document.getElementById('collections')?.scrollIntoView();
     }

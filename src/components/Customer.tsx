@@ -3,6 +3,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {roleHome} from '../lib/roleHome';
+import Purchase from './Purchase';
 import Navigation from './Navigation';
 import {getStoredToken,loginUser,registerUser,type AuthUser} from '../lib/api';
 import {money,slugify,themes,type Product} from '../lib/catalogue';
@@ -17,7 +18,7 @@ function field(data:FormData,name:string){return String(data.get(name)??'').trim
 const phone={type:'tel',required:true,pattern:'[+]?[0-9]{7,15}',title:'Enter 7–15 digits, optionally starting with +'};
 function destination(){
   const path=new URLSearchParams(location.search).get('next')||'';
-  return /^\/(?:profile|wishlist|category\/[\w-]+|product\/[\w-]+)?(?:#[\w-]+)?$/.test(path)?path:'/profile';
+  return /^\/(?:cart|checkout|orders|profile|wishlist|category\/[\w-]+|product\/[\w-]+)?(?:#[\w-]+)?$/.test(path)?path:'/profile';
 }
 
 function Access({register}:{register:boolean}){
@@ -119,7 +120,7 @@ export default function Customer({page}:{page:string}){
       const {user}=await request('/customer/profile',undefined,'GET',undefined,true);
       if(!active)return;
       if(!user){location.replace('/login');return}
-      if(page==='profile'&&user.role!=='CUSTOMER'){location.replace(roleHome(user.role));return}
+      if(page!=='wishlist'&&user.role!=='CUSTOMER'){location.replace(roleHome(user.role));return}
       const [products,bag]=await Promise.allSettled([savedProducts(),readCollection('cart')]);
       if(!active)return;
       if(products.status==='fulfilled')setItems(products.value);
@@ -187,12 +188,13 @@ export default function Customer({page}:{page:string}){
   }
   return <main className="drape cx">
     <Navigation currentUser={user} categories={themes.map(t=>t.name)} saved={items.length} count={count}
-      browse={(category,section)=>location.assign(category?'/category/'+slugify(category):section==='Bag'?'/#bag':section==='Search'?'/#search':'/#collections')}/>
+      browse={(category,section)=>location.assign(category?'/category/'+slugify(category):section==='Search'?'/#search':'/#collections')}/>
     <div className="cxBody">
-      <small>My account</small><h1>{wishlist?'My wishlist':'My profile'}</h1>
-      <div className="cxTabs"><Link href="/profile">Profile</Link><Link href="/wishlist">Wishlist ({items.length})</Link><a href="/#collections">Continue shopping</a></div>
+      <small>My account</small><h1>{{cart:'Shopping bag',checkout:'Checkout',orders:'My orders',wishlist:'My wishlist',profile:'My profile'}[page]}</h1>
+      <div className="cxTabs">{[['profile','Profile'],['wishlist','Wishlist ('+items.length+')'],['cart','Bag ('+count+')'],['orders','Orders'],...(page==='profile'&&location.search.includes('return=checkout')||page==='checkout'?[['checkout','Checkout']]:[])].map(([path,label])=>
+        <Link key={path} aria-current={page===path?'page':undefined} href={'/'+path}>{label}</Link>)}<a href="/#collections">Continue shopping</a></div>
       {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
-      {wishlist?items.length?<div className="cxGrid">{items.map(p=><WishCard key={p.id} product={p}
+      {['cart','orders','checkout'].includes(page)?<Purchase page={page} userId={user.id} addresses={user.addresses} setCount={setCount}/>:wishlist?items.length?<div className="cxGrid">{items.map(p=><WishCard key={p.id} product={p}
         busy={busy} moved={moved.includes(p.id)} act={act}/>)}</div>:
         <p>Your wishlist is empty. Select the heart on a product to save it here.</p>:
         <div className="cxGrid">

@@ -1,5 +1,6 @@
 'use client';
 
+import AdminReview from './AdminReview';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Box,Clock,Layers,ShoppingBag,IndianRupee,MousePointerClick,Link2,Copy,LogOut} from 'lucide-react';
 import {getStoredToken,clearStoredToken} from '../lib/api';
@@ -8,7 +9,7 @@ import {roleHome} from '../lib/roleHome';
 import {money,type Product} from '../lib/catalogue';
 import '../app/partner.css';
 
-type Role='seller'|'reseller';
+type Role='seller'|'reseller'|'admin';
 type Item={id:string;name:string;slug:string;sellingPrice:number;stock:number;approvalStatus:string;isActive:boolean;images:string[]};
 type Listing={id:string;productId:string;product:Item;shareCode:string;resellerPrice:number;estimatedMargin:number};
 type Order={id:string;status:string;totalAmount:number;estimatedResellerMargin:number};
@@ -35,8 +36,8 @@ export default function PartnerDashboard({portal}:{portal:Role}){
       if(!user){location.replace(login);return}
       if(user.role!==portal.toUpperCase()){location.replace(roleHome(user.role));return}
       const profile=user[portal+'Profile'];
-      if(profile?.status!=='APPROVED'){location.replace(login+'&approval=1');return}
-      setIdentity(profile.businessName||user.name||user.email);
+      if(portal!=='admin'&&profile?.status!=='APPROVED'){location.replace(login+'&approval=1');return}
+      setIdentity(profile?.businessName||user.name||user.email);
     }).catch(()=>{if(active)setError('Could not verify your account.')});
     return ()=>{active=false};
   },[portal,attempt]);
@@ -44,11 +45,16 @@ export default function PartnerDashboard({portal}:{portal:Role}){
     <header><a href="/" className="ptLogo">DRAPEXIS</a><a href="/#collections">Shop</a>
       {identity&&<><span>{identity}</span><button onClick={()=>{clearStoredToken();location.replace('/login?role='+portal.toUpperCase())}}><LogOut size={16}/>Logout</button></>}
     </header>
-    <div className="ptBody">
+    <div className="ptBody" id="overview">
       {!identity?error?<p role="alert">{error} <button onClick={()=>retry(x=>x+1)}>Retry</button></p>:<p role="status">Checking account…</p>:<>
         <small>Partner portal / Overview</small>
-        <h1>{portal==='seller'?'Seller':'Reseller'} dashboard</h1>
-        {portal==='seller'?<Seller/>:<Reseller/>}
+        <h1>{portal==='seller'?'Seller':portal==='admin'?'Admin':'Reseller'} dashboard</h1>
+        <div className="ptWorkspace"><nav aria-label="Dashboard sections">
+          <a href="#overview">Overview</a>
+          {portal==='seller'?<><a href="#inventory">My products</a><a href="#new-product">Add product</a></>:
+            portal==='admin'?<a href="#reviews">Approvals</a>:<><a href="#listings">Listings</a><a href="#earnings">Earnings</a><a href="#catalogue">Catalogue</a></>}
+          <a href="/#collections">Storefront ↗</a>
+        </nav><div>{portal==='seller'?<Seller/>:portal==='admin'?<AdminReview/>:<Reseller/>}</div></div>
       </>}
     </div>
   </main>;
@@ -100,13 +106,13 @@ function Seller(){
     <Overview rows={[[ 'Total products',stats.totalProducts,Box],['Active listings',products.filter(p=>p.isActive&&p.approvalStatus==='APPROVED').length,Layers],
       ['Pending approval',stats.pendingProducts,Clock],['Orders',stats.totalOrders,ShoppingBag]]}/>
     <div className="ptSplit">
-      <section className="ptPanel"><h2>My Products</h2>
+      <section id="inventory" className="ptPanel"><h2>My Products</h2>
         {!products.length?<p>No products yet. Submit your first listing for review.</p>:
         <div className="ptScroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
           <tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{money(p.sellingPrice)}</td><td>{p.stock}</td>
             <td>{p.approvalStatus==='APPROVED'&&!p.isActive?'INACTIVE':p.approvalStatus}</td></tr>)}</tbody></table></div>}
       </section>
-      <form method="post" className="ptPanel" onSubmit={submit}>
+      <form id="new-product" method="post" className="ptPanel" onSubmit={submit}>
         <h2>Add Product</h2>
         <label>Product name<input required name="name"/></label>
         <label>Category<select required name="category" defaultValue=""><option disabled value="">Choose category</option>
@@ -200,19 +206,19 @@ function Reseller(){
       ['Sales ('+stats.totalOrders+' orders)',money(stats.totalSalesValue),ShoppingBag],
       ['Estimated commission',money(stats.totalCommission),IndianRupee]
     ]}/>
-    <section className="ptPanel"><h2>My Resell Listings</h2>
+    <section className="ptPanel"><h2 id="listings">My Resell Listings</h2>
       {!links.length?<p>Create a link from the catalogue to start sharing.</p>:
         <div className="ptScroll"><table><thead><tr><th>Product</th><th>Resell price</th><th>Est. margin</th><th>Share</th></tr></thead>
         <tbody>{links.map(l=><tr key={l.id}><td>{l.product.name}</td><td>{money(l.resellerPrice)}</td>
           <td>{money(l.estimatedMargin)}</td><td><CopyLink item={l}/></td></tr>)}</tbody></table></div>}
     </section>
-    <section className="ptPanel"><h2>Earnings</h2><p>Commission is estimated from non-cancelled orders. Final payouts are not available yet.</p>
+    <section className="ptPanel"><h2 id="earnings">Earnings</h2><p>Commission is estimated from non-cancelled orders. Final payouts are not available yet.</p>
       {!orders.length?<p>No attributed orders yet.</p>:
       <div className="ptScroll"><table><thead><tr><th>Order</th><th>Status</th><th>Sale</th><th>Est. commission</th></tr></thead>
         <tbody>{orders.map(o=><tr key={o.id}><td>{o.id}</td><td>{o.status}</td><td>{money(o.totalAmount)}</td>
           <td>{money(o.status==='CANCELLED'?0:o.estimatedResellerMargin)}</td></tr>)}</tbody></table></div>}
     </section>
-    <h2>Browse Catalogue to Resell</h2>
+    <h2 id="catalogue">Browse Catalogue to Resell</h2>
     {warning}
     {catalog?.page===page?<>
       {!catalog.products.length&&<p>No products available.</p>}
