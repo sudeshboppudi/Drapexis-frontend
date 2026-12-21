@@ -1,0 +1,27 @@
+.pdCrumb{font-size:14px;color:#c3b8ab;margin:8px 0 26px;overflow-wrap:anywhere}
+.pdCrumb a,.pdStatus,.pdPrice span{color:var(--gold)}
+.pdLayout{display:grid;grid-template-columns:1.1fr 1fr;gap:6%;align-items:start;max-width:1440px;margin:auto}
+.pdLayout>*{min-width:0;overflow-wrap:anywhere}
+.pdMedia{position:sticky;top:96px}
+.drape button.pdPhoto{width:100%;height:min(65vh,630px);position:relative;background:radial-gradient(ellipse,#453427,#15120f 78%);border:1px solid #cda96a44;border-radius:22px;overflow:hidden;cursor:zoom-in;padding:0}
+.pdPhoto img{width:100%;height:100%;object-fit:contain;transform-origin:var(--focus,center);transition:transform .25s}
+.pdPhoto[aria-pressed=true] img{transform:scale(2)}
+.drape button.pdPhoto[aria-pressed=true]{cursor:zoom-out}
+.pdPhoto span{position:absolute;bottom:16px;right:16px;background:#0b0909dc;color:#ffe3ad;border-radius:24px;padding:9px 14px;font-size:13px}
+.pdThumbs,.pdStatus,.pdPrice,.pdQty,.pdActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+.pdThumbs img{width:56px;height:60px;object-fit:contain}
+.drape .pdInfo h1{font-size:clamp(34px,4vw,62px);max-width:none}
+.pdInfo small,.pdInfo legend{letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.pdInfo p,.pdInfo del,.pdInfo th{color:#cbbfb2;line-height:1.65;font-weight:400}
+.pdPrice strong{font-size:30px}
+.pdInfo fieldset{margin:20px 0;border:none}
+.drape .pdInfo button,.drape .pdThumbs button{border:1px solid #af946866;border-radius:12px;min-height:44px;min-width:44px}
+.pdInfo fieldset button{margin:8px 8px 0 0}
+.drape .pdLayout :is(fieldset,.pdThumbs) button[aria-pressed=true]{border-color:#ffdc99;background:#eec07a20;color:#ffdc99}
+.pdActions button{flex:1 1 170px}
+.drape .pdActions button:first-child{background:#f4ce8f;color:#1f150b;font-weight:600}
+.pdInfo button:disabled{opacity:.5;cursor:not-allowed}
+.pdInfo table{width:100%;text-align:left;margin:30px 0;border-collapse:collapse}
+.pdInfo caption{text-align:left;font:26px Georgia;margin-bottom:14px}
+.pdInfo :is(th,td){padding:12px 10px 12px 0;border-top:1px solid #f7ce9226;white-space:pre-line}
+@media(max-width:800px){.pdLayout{grid-template-columns:100%;gap:20px}.pdMedia{position:static}.drape button.pdPhoto{height:min(90vw,55vh)}}

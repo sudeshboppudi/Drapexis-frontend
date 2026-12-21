@@ -4,17 +4,20 @@ import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {Search} from 'lucide-react';
+import {roleHome} from '../lib/roleHome';
+import {rememberReferral,bindReferral} from '../lib/referral';
 import Navigation from './Navigation';
 import Hero from './Hero';
 import CategoryBanner from './CategoryBanner';
+import ProductDetails from './ProductDetails';
 import ProductCard from './ProductCard';
 import {AuthUser, clearStoredToken, fetchCurrentUser, getStoredToken} from '../lib/api';
 import {listing,slugify,themes,money,type Product} from '../lib/catalogue';
-import {fetchStorefrontData,queryString,categoryInfo,searchProducts,type Catalogue,readCollection,changeCollection,type Collection} from '../lib/shopApi';
+import {productDetail,type Selection,fetchStorefrontData,queryString,categoryInfo,searchProducts,type Catalogue,readCollection,changeCollection,type Collection} from '../lib/shopApi';
 import '../app/showroom.css';
 import '../app/catalogue.css';
 
-export default function Storefront({slug='',productSlug=''}:{slug?:string;productSlug?:string}){
+export default function Storefront({slug='',productSlug='',referral}:{slug?:string;productSlug?:string;referral?:string}){
   const router=useRouter();
   const theme=themes.find(t=>t.slug===slug);
   const [catalogue,setCatalogue]=useState<Catalogue>();
@@ -60,16 +63,22 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
       if(active)setCurrentUser(user);
     }).catch(error=>{
       if(active){
-        if(error.message==='Session expired')clearStoredToken();
+        if(/expired|invalid token|unauthorized/i.test(error.message)&&getStoredToken()===token)clearStoredToken();
         setCurrentUser(null);
       }
     });
     return ()=>{active=false};
   },[]);
 
-  function sync(kind:Collection,entries:{id:string;quantity:number}[]){
+  const [lines,setLines]=useState<Awaited<ReturnType<typeof readCollection>>>([]);
+  function sync(kind:Collection,entries:Awaited<ReturnType<typeof readCollection>>){
     if(kind==='wishlist')setWish(entries.map(item=>item.id));
-    else setCart(Object.fromEntries(entries.map(item=>[item.id,item.quantity])));
+    else {
+      setLines(entries);
+      const totals:Record<string,number>={};
+      for(const line of entries)totals[line.id]=(totals[line.id]||0)+line.quantity;
+      setCart(totals);
+    }
   }
   useEffect(()=>{
     if(!currentUser)return;
@@ -85,17 +94,26 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
     return ()=>{active=false};
   },[currentUser,attempt]);
 
-  async function update(kind:Collection,p:Product,remove=false){
-    if(!getStoredToken()){router.push('/login');return}
-    if(!currentUser||unavailable.includes(kind)){
+  useEffect(()=>{
+    if(referral)rememberReferral(referral,productSlug);
+  },[referral,productSlug]);
+
+  async function update(kind:Collection,p:Product,remove=false,selection?:Selection){
+    if(!getStoredToken()){router.push('/login?next='+encodeURIComponent(location.pathname+location.hash));return}
+    if(busy)return;
+    if(!currentUser){
+      router.push('/login?next='+encodeURIComponent(location.pathname));
+      return;
+    }
+    if(unavailable.includes(kind)){
       setNotice('Could not load your '+kind+'. Please retry before making changes.');
       return;
     }
-    if(busy)return;
     setBusy(true);setNotice('');
     try{
-      const items=await changeCollection(kind,p.id,remove);
+      const items=await changeCollection(kind,p.id,remove,selection,lines.find(line=>line.id===p.id)?.itemId);
       sync(kind,items);
+      if(kind==='cart'&&!remove)bindReferral(p.slug,currentUser.id);
       setNotice(p.name+(remove?' removed from ':' added to ')+kind+'.');
     }catch{setNotice('Could not confirm the '+kind+' update. Refresh to check its status.')}
     finally{setBusy(false)}
@@ -106,6 +124,13 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
   function clear(next=slug){
     setQuery('');setCategory(next);setMin('');setMax('');setSort('');setNotice('');
   }
+  useEffect(()=>{
+    if(!slug&&!productSlug){
+      if(location.hash==='#bag')location.replace('/cart');
+      if(location.hash==='#search')document.getElementById('find')?.focus();
+      if(location.hash==='#bag'||location.hash==='#search')document.getElementById('collections')?.scrollIntoView();
+    }
+  },[slug,productSlug]);
   const [filtersOpen,setFiltersOpen]=useState(false);
   function refreshAll(){
     setFiltersOpen(false);
@@ -132,10 +157,11 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
       return;
     }
     setFiltersOpen(false);
+    setShowTools(true);
     if(section==='Search')requestAnimationFrame(()=>document.getElementById('find')?.focus({preventScroll:true}));
     if(!section&&!next)refreshAll();
     clear(section?'':next);setView(section==='Search'?'':section);
-    document.getElementById('collections')?.scrollIntoView();
+    requestAnimationFrame(()=>document.getElementById('collections')?.scrollIntoView());
   }
   const invalid=Number(min)<0||Number(max)<0||Boolean(min&&max&&Number(min)>Number(max));
   const source=products.filter(p=>view==='Bag'?cart[p.id]>0:view==='Wishlist'?wish.includes(p.id):true);
@@ -173,7 +199,25 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
   const pending=remote&&result?.key!==key;
   const failed=remote&&result?.key===key&&result.failed;
   const filtered=invalid||pending?[]:remote&&!failed?result?.items??[]:listing(source,query,category,min,max,sort);
-  const current=products.find(p=>p.slug===productSlug);
+  const [detail,setDetail]=useState<Awaited<ReturnType<typeof productDetail>>>();
+  const [detailError,setDetailError]=useState('');
+  useEffect(()=>{
+    if(!productSlug)return;
+    const controller=new AbortController();
+    let active=true;
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    setDetailError('');
+    productDetail(productSlug,controller.signal).then(data=>{
+      if(active)setDetail(data);
+    }).catch(error=>{
+      if(active)setDetailError(error.message?.includes('(404)')?'Product unavailable':'Unable to load product');
+    }).finally(()=>clearTimeout(timeout));
+    return ()=>{active=false;controller.abort();clearTimeout(timeout)};
+  },[productSlug,attempt]);
+  const current=detail?.product;
+  const related=current?Array.from(new Map([...detail!.related,...products.filter(p=>slugify(p.category)===slugify(current.category))]
+    .filter(p=>p.id!==current.id).map(p=>[p.id,p])).values()).slice(0,4):[];
+  const [showTools,setShowTools]=useState(false);
   const subtotal=products.reduce((sum,p)=>sum+(cart[p.id]||0)*p.price,0);
   const offline=unavailable.includes(view==='Bag'?'cart':'wishlist');
   const bannerProduct=products.find(p=>slugify(p.category)===slug);
@@ -189,12 +233,21 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
     {theme?<CategoryBanner theme={theme} info={info} product={bannerProduct}/>:
       productSlug?<section className="detailPage">
         <Link href="/#collections">← All products</Link>
-        {current?card(current,true):state==='ready'?<h1>Product unavailable</h1>:null}
+        {current?<ProductDetails key={current.id} product={current} busy={busy} saved={wish.includes(current.id)}
+          inBag={cart[current.id]||0} toggle={()=>update('wishlist',current,wish.includes(current.id))}
+          add={selection=>update('cart',current,false,selection)}/>:
+          detailError?<div role="alert">{detailError} <button onClick={()=>retry(n=>n+1)}>Retry</button></div>:<p role="status">Loading product…</p>}
       </section>:products.length?<Hero products={products} paused={paused} toggle={()=>setPaused(!paused)}
         shop={id=>{const p=products.find(p=>p.id===id);if(p)router.push('/product/'+encodeURIComponent(p.slug))}}/>:
       <section className="welcome"><small>DRAPEXIS</small><h1>Explore the collections</h1>
         <a href="#collections">Browse all categories ↓</a></section>}
-    <section id="collections" aria-label="Product listing">
+    {productSlug&&!showTools?<section id="collections" aria-label="Related products">
+      {current&&<>
+        <div className="listTitle"><h2>Related Products</h2></div>
+        {!related.length&&<p>No other products in this category yet. Explore other collections below.</p>}
+        <div className="shelf">{(related.length?related:products.filter(p=>p.id!==current.id).slice(0,4)).map(p=>card(p))}</div>
+      </>}
+    </section>:<section id="collections" aria-label="Product listing">
       <div className="listTitle"><h2>{view==='Bag'?'Shopping cart':view||names.find(n=>slugify(n)===category)||'All products'}</h2></div>
       <div className="categoryLinks">
         <Link href="/#collections" aria-current={!category&&!view?'page':undefined} onClick={refreshAll}>All products</Link>
@@ -245,14 +298,16 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
       {view&&!currentUser?<Link href="/login">Sign in to view your {view.toLowerCase()} →</Link>:
         view&&offline?<div className="shopMessage">Could not load your {view.toLowerCase()}. <button onClick={()=>retry(n=>n+1)}>Try again</button></div>:<>
           {(view||failed)&&sort==='popular'&&!source.some(p=>p.popularity!=null)&&<p>Popularity data unavailable. Showing featured order.</p>}
-          {view==='Bag'&&<p>Cart subtotal · {money(subtotal)}</p>}
+          {view==='Bag'&&<p>Cart subtotal · {money(subtotal)} {subtotal>0&&<Link href="/checkout">Proceed to Checkout</Link>}</p>}
           <div className="shelf">{filtered.map(p=>card(p))}</div>
           {!invalid&&!filtered.length&&<p>{!category&&!query&&!min&&!max&&!view?'No products have been published yet.':'No matching products. Try another category or reset the filters.'}</p>}
         </>}
       </>}
-    </section>
+    </section>}
     {notice&&<div className="shopNotice" role="status">{notice}<button aria-label="Dismiss" onClick={()=>setNotice('')}>×</button></div>}
-    <footer>DRAPEXIS · <Link href="/seller">Seller</Link> · <Link href="/reseller">Reseller</Link> ·
-      <Link href="/customer">Customer</Link> · <Link href="/admin">Admin</Link><p>Prices in INR</p></footer>
+    <footer>DRAPEXIS · {['Seller','Reseller','Customer','Admin'].map(label=>{
+      const role=label.toUpperCase();
+      return <a key={role} href={currentUser?.role===role?roleHome(role):'/login?role='+role}>{label}</a>;
+    })}<p>Prices in INR</p></footer>
   </main>;
 }

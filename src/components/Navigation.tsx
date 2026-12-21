@@ -1,5 +1,7 @@
+import {roleHome} from '../lib/roleHome';
 import {useState} from 'react';
-import {Heart, ShoppingBag, Search, Menu, X} from 'lucide-react';
+import {clearStoredToken} from '../lib/api';
+import {LogOut,Heart, ShoppingBag, Search, Menu, X} from 'lucide-react';
 import type { AuthUser } from '../lib/api';
 
 type Props = {
@@ -29,16 +31,19 @@ export default function Navigation({currentUser,categories,saved,count,browse}:P
     </nav>
     <div className="actions">
       <button aria-label="Search" onClick={()=>choose('','Search')}><Search/></button>
-      <button aria-label={'Wishlist '+saved} onClick={()=>choose('','Wishlist')}>
+      <button aria-label={'Wishlist '+saved} onClick={()=>location.assign('/wishlist')}>
         <Heart/>{saved>0&&<b>{saved}</b>}
       </button>
-      <button aria-label={'Bag '+count} onClick={()=>choose('','Bag')}>
+      <button aria-label={'Bag '+count} onClick={()=>location.assign('/cart')}>
         <ShoppingBag/>{count>0&&<b>{count}</b>}
       </button>
       {currentUser ? (
-        <a href={`/${currentUser.role.toLowerCase()}`}>
+        <>
+        <a title="Profile" href={roleHome(currentUser.role)}>
           {currentUser.name || currentUser.fullName || currentUser.role}
         </a>
+        <button aria-label="Logout" title="Logout" onClick={()=>{clearStoredToken();location.replace('/login')}}><LogOut size={19}/></button>
+        </>
       ) : (
         <a href="/login">Login</a>
       )}
