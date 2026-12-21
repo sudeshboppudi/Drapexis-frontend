@@ -75,7 +75,8 @@ export function normalizeProduct(input:unknown,names:Map<string,string>):Product
   const variants=Array.isArray(p.variants)?p.variants.map(row).filter(v=>number(v.stock)!==0):[];
   const category=label(row(p.category).name)||names.get(label(p.categoryId??p.category))||label(p.category)||'Other';
   const slug=label(p.slug)||slugify(name)+'-'+id;
-  const discount=number(p.discountPercent);
+  const listPrice=number(p.originalPrice??p.mrp);
+  const discount=listPrice&&listPrice>0?Math.max(0,Math.round(100*(1-price/listPrice))):number(p.discountPercent);
   return {id,name,category,slug,price,image,images,specs,stock,modelUrl,frames,
     discountPercent:discount!==undefined&&discount<=100?discount:undefined,
     original:number(p.originalPrice??p.mrp??p.price)??price,

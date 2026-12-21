@@ -1,6 +1,7 @@
 'use client';
 
 import AdminReview from './AdminReview';
+import {label,useOrderRefresh,OrderStatus} from './OrderControls';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Box,Clock,Layers,ShoppingBag,IndianRupee,MousePointerClick,Link2,Copy,LogOut} from 'lucide-react';
 import {getStoredToken,clearStoredToken} from '../lib/api';
@@ -12,7 +13,84 @@ import '../app/partner.css';
 type Role='seller'|'reseller'|'admin';
 type Item={id:string;name:string;slug:string;sellingPrice:number;stock:number;approvalStatus:string;isActive:boolean;images:string[]};
 type Listing={id:string;productId:string;product:Item;shareCode:string;resellerPrice:number;estimatedMargin:number};
-type Order={id:string;status:string;totalAmount:number;estimatedResellerMargin:number};
+type Sale={id:string;orderNumber:string;status:string;createdAt:string;paymentStatus:string;paymentMethod?:string;customer?:{name:string}};
+type Line={id:string;quantity:number;price:number;size?:string;color?:string;product:{name:string}};
+type SellerLine=Line & {order:Sale};
+type Order=Sale & {items:Line[];totalAmount:number;estimatedResellerMargin:number};
+
+function InventoryRow({item,onSaved}:{item:Item;onSaved:(product:Item)=>void}){
+  const [price,setPrice]=useState(String(item.sellingPrice));
+  const [stock,setStock]=useState(String(item.stock));
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState('');
+  const [failed,setFailed]=useState(false);
+  const dirty=Number(price)!==item.sellingPrice||Number(stock)!==item.stock||!stock||!price;
+  async function save(toggle:boolean){
+    if(saving)return;
+    const body={sellingPrice:toggle?item.sellingPrice:Number(price),stock:toggle?item.stock:Number(stock),
+      isActive:toggle?!item.isActive:item.isActive};
+    setSaving(true);setMessage('');setFailed(false);
+    try{
+      const {product}=await request('/seller/products/'+encodeURIComponent(item.id),undefined,'PATCH',body,true);
+      onSaved(product);
+      setMessage(toggle?(product.isActive?'Listing enabled.':'Listing disabled.'):'Price and stock saved.');
+    }catch{setFailed(true);setMessage('Update not confirmed. Refresh to check the saved values.')}
+    finally{setSaving(false)}
+  }
+  return <form className="inventoryEdit" method="post" onSubmit={e=>{e.preventDefault();save(false)}}>
+    <div className="inventoryTitle"><h3>{item.name}</h3><small>{item.approvalStatus}</small></div>
+    <div className="ptPair">
+      <label>Selling price (₹)<input required type="number" min="0.01" step="0.01" disabled={saving} value={price}
+        onChange={e=>{setPrice(e.target.value);setMessage('')}}/></label>
+      <label>Stock<input required type="number" min="0" step="1" max="2147483647" disabled={saving} value={stock}
+        onChange={e=>{setStock(e.target.value);setMessage('')}}/></label>
+    </div>
+    <div className="inventoryActions">
+      <button type="button" role="switch" aria-checked={item.isActive} aria-label={'Listing active for '+item.name}
+        disabled={saving} onClick={()=>save(true)}><span/>{item.isActive?'Active':'Inactive'}</button>
+      <button className="ptGold" disabled={saving||!dirty}>{saving?'Saving…':'Save changes'}</button>
+    </div>
+    {message&&<p role={failed?'alert':'status'}>{message}</p>}
+  </form>;
+}
+
+function OrderDetails({order,lines,changed}:{changed?:()=>void;order:Sale;lines:Line[]}){
+  const total=lines.reduce((sum,l)=>sum+l.price*l.quantity,0);
+  return <details className="partnerSale">
+    <summary>{order.orderNumber} · {new Date(order.createdAt).toLocaleDateString('en-IN')} · {label(order.status)} · {money(total)}</summary>
+    {changed&&<OrderStatus role="seller" order={order} changed={changed}/>}
+    <p>{order.customer?.name} · Payment {order.paymentMethod==='SANDBOX_MOCK'?'(simulation) ':''}{order.paymentStatus.toLowerCase().replaceAll('_',' ')}</p>
+    {lines.map(line=><div className="saleLine" key={line.id}>
+      <span>{[line.product.name,line.size,line.color].filter(Boolean).join(' · ')}</span>
+      <strong>{line.quantity} × {money(line.price)}</strong>
+    </div>)}
+  </details>;
+}
+
+function SellerOrders(){
+  const [items,setItems]=useState<SellerLine[]>();
+  const [attempt,retry]=useState(0);
+  const tick=useOrderRefresh();
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setError(false);
+    auth('/seller/orders').then(result=>{if(active)setItems(result.items)})
+      .catch(()=>{if(active)setError(true)});
+    return ()=>{active=false};
+  },[attempt,tick]);
+  const groups=new Map<string,SellerLine[]>();
+  for(const line of items||[]){
+    const group=groups.get(line.order.id)||[];
+    group.push(line);groups.set(line.order.id,group);
+  }
+  return <section className="ptPanel" id="partner-orders">
+    <h2>Seller Orders</h2>
+    {error?<p role="alert">Could not load orders. <button onClick={()=>retry(v=>v+1)}>Retry</button></p>:
+      !items?<p>Loading orders…</p>:!items.length?<p>No orders for your products yet.</p>:
+      Array.from(groups,([key,lines])=><OrderDetails key={key} order={lines[0].order} lines={lines} changed={()=>retry(v=>v+1)}/>)}
+  </section>;
+}
 type Category={id:string;name:string};
 type Numbers=Record<string,number>;
 const auth=(path:string,body?:Record<string,unknown>)=>request(path,undefined,body?'POST':'GET',body,true);
@@ -52,7 +130,8 @@ export default function PartnerDashboard({portal}:{portal:Role}){
         <div className="ptWorkspace"><nav aria-label="Dashboard sections">
           <a href="#overview">Overview</a>
           {portal==='seller'?<><a href="#inventory">My products</a><a href="#new-product">Add product</a></>:
-            portal==='admin'?<a href="#reviews">Approvals</a>:<><a href="#listings">Listings</a><a href="#earnings">Earnings</a><a href="#catalogue">Catalogue</a></>}
+            portal==='admin'?<><a href="#reviews">Approvals</a><a href="#all-orders">All Orders</a></>:<><a href="#listings">Listings</a><a href="#earnings">Earnings</a><a href="#catalogue">Catalogue</a></>}
+          {portal!=='admin'&&<a href="#partner-orders">Orders</a>}
           <a href="/#collections">Storefront ↗</a>
         </nav><div>{portal==='seller'?<Seller/>:portal==='admin'?<AdminReview/>:<Reseller/>}</div></div>
       </>}
@@ -63,6 +142,7 @@ export default function PartnerDashboard({portal}:{portal:Role}){
 function Seller(){
   const [data,setData]=useState<{stats:Numbers;products:Item[];categories:Category[]}>();
   const [attempt,retry]=useState(0);
+  const tick=useOrderRefresh();
   const [price,setPrice]=useState('');
   const [discount,setDiscount]=useState('0');
   const [busy,setBusy]=useState(false);
@@ -77,7 +157,7 @@ function Seller(){
         if(active)setData({stats:dashboard.stats,products:list.products,categories:cats.categories});
       }).catch(()=>{if(active)setError('Could not load seller data.')});
     return ()=>{active=false};
-  },[attempt]);
+  },[attempt,tick]);
   if(!data)return error?<p role="alert">{error} <button onClick={()=>retry(x=>x+1)}>Retry</button></p>:<p>Loading products…</p>;
   const {products,categories,stats}=data;
   async function submit(e:FormEvent<HTMLFormElement>){
@@ -108,9 +188,10 @@ function Seller(){
     <div className="ptSplit">
       <section id="inventory" className="ptPanel"><h2>My Products</h2>
         {!products.length?<p>No products yet. Submit your first listing for review.</p>:
-        <div className="ptScroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
-          <tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{money(p.sellingPrice)}</td><td>{p.stock}</td>
-            <td>{p.approvalStatus==='APPROVED'&&!p.isActive?'INACTIVE':p.approvalStatus}</td></tr>)}</tbody></table></div>}
+        products.map(p=><InventoryRow key={p.id} item={p} onSaved={updated=>{
+          setData(old=>old&&({...old,products:old.products.map(value=>value.id===updated.id?updated:value)}));
+        }}/>)}
+
       </section>
       <form id="new-product" method="post" className="ptPanel" onSubmit={submit}>
         <h2>Add Product</h2>
@@ -131,6 +212,7 @@ function Seller(){
         <button className="ptGold" disabled={busy}>{busy?'Submitting…':'Submit for approval'}</button>
       </form>
     </div>
+    <SellerOrders/>
   </>;
 }
 
@@ -143,7 +225,7 @@ function CopyLink({item}:{item:Listing}){
     try{await navigator.clipboard.writeText(shareUrl(item));setStatus('Copied')}
     catch{setStatus('manual')}
   }
-  return <div><button onClick={copy}><Copy size={15}/>{status==='Copied'?'Copied':'Copy Resell Link'}</button>
+  return <div><button onClick={copy}><Copy size={15}/>{status==='Copied'?'Copied':'Copy Share Link'}</button>
     {status==='manual'&&<input aria-label="Resell link" readOnly value={shareUrl(item)} onFocus={e=>e.target.select()}/>}</div>;
 }
 function ResellCard({p,add,links}:{p:Product;add:(item:Listing)=>void;links:Listing[]}){
@@ -178,6 +260,7 @@ function Reseller(){
   const [page,setPage]=useState(1);
   const [error,setError]=useState('');
   const [attempt,retry]=useState(0);
+  const tick=useOrderRefresh();
   useEffect(()=>{
     let active=true;
     setError('');
@@ -186,7 +269,7 @@ function Reseller(){
         if(active)setData({stats:dashboard.stats,links:list.links,orders:history.orders});
       }).catch(()=>{if(active)setError('Could not load reseller data.')});
     return ()=>{active=false};
-  },[attempt]);
+  },[attempt,tick]);
   useEffect(()=>{
     let active=true;
     request('/products?limit=8&page='+page).then(response=>{
@@ -212,10 +295,13 @@ function Reseller(){
         <tbody>{links.map(l=><tr key={l.id}><td>{l.product.name}</td><td>{money(l.resellerPrice)}</td>
           <td>{money(l.estimatedMargin)}</td><td><CopyLink item={l}/></td></tr>)}</tbody></table></div>}
     </section>
+    <section className="ptPanel" id="partner-orders"><h2>Reseller Orders</h2>
+      {orders.length?orders.map(order=><OrderDetails key={order.id} order={order} lines={order.items}/>):<p>No orders from shared links yet.</p>}
+    </section>
     <section className="ptPanel"><h2 id="earnings">Earnings</h2><p>Commission is estimated from non-cancelled orders. Final payouts are not available yet.</p>
       {!orders.length?<p>No attributed orders yet.</p>:
       <div className="ptScroll"><table><thead><tr><th>Order</th><th>Status</th><th>Sale</th><th>Est. commission</th></tr></thead>
-        <tbody>{orders.map(o=><tr key={o.id}><td>{o.id}</td><td>{o.status}</td><td>{money(o.totalAmount)}</td>
+        <tbody>{orders.map(o=><tr key={o.id}><td>{o.orderNumber}</td><td>{label(o.status)}</td><td>{money(o.totalAmount)}</td>
           <td>{money(o.status==='CANCELLED'?0:o.estimatedResellerMargin)}</td></tr>)}</tbody></table></div>}
     </section>
     <h2 id="catalogue">Browse Catalogue to Resell</h2>

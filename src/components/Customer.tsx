@@ -190,8 +190,8 @@ export default function Customer({page}:{page:string}){
     <Navigation currentUser={user} categories={themes.map(t=>t.name)} saved={items.length} count={count}
       browse={(category,section)=>location.assign(category?'/category/'+slugify(category):section==='Search'?'/#search':'/#collections')}/>
     <div className="cxBody">
-      <small>My account</small><h1>{{cart:'Shopping bag',checkout:'Checkout',orders:'My orders',wishlist:'My wishlist',profile:'My profile'}[page]}</h1>
-      <div className="cxTabs">{[['profile','Profile'],['wishlist','Wishlist ('+items.length+')'],['cart','Bag ('+count+')'],['orders','Orders'],...(page==='profile'&&location.search.includes('return=checkout')||page==='checkout'?[['checkout','Checkout']]:[])].map(([path,label])=>
+      <small>My account</small><h1>{{cart:'Shopping bag',checkout:'Checkout',orders:'My Orders',wishlist:'My wishlist',profile:'My profile'}[page]}</h1>
+      <div className="cxTabs">{[['profile','Profile'],['wishlist','Wishlist ('+items.length+')'],['cart','Bag ('+count+')'],['orders','My Orders'],...(page==='profile'&&location.search.includes('return=checkout')||page==='checkout'?[['checkout','Checkout']]:[])].map(([path,label])=>
         <Link key={path} aria-current={page===path?'page':undefined} href={'/'+path}>{label}</Link>)}<a href="/#collections">Continue shopping</a></div>
       {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
       {['cart','orders','checkout'].includes(page)?<Purchase page={page} userId={user.id} addresses={user.addresses} setCount={setCount}/>:wishlist?items.length?<div className="cxGrid">{items.map(p=><WishCard key={p.id} product={p}

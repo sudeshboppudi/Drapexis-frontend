@@ -1,3 +1,4 @@
+import AdminOrders from './AdminOrders';
 import {useEffect,useState} from 'react';
 import {request} from '../lib/shopApi';
 import {money} from '../lib/catalogue';
@@ -41,7 +42,7 @@ export default function AdminReview(){
       <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>}
     <section className="ptPanel" id="reviews">
       <h2>Approval queue</h2>
-      <div className="reviewButtons">{sections.map(key=><button key={key} disabled={busy} aria-pressed={tab===key} onClick={()=>{
+      <div className="reviewButtons">{sections.map(key=><button key={key} disabled={busy||tab===key} aria-pressed={tab===key} onClick={()=>{
         setEntries([]);select(key);search('');setNotice('');
       }}>{key}</button>)}</div>
       <label>Search {tab}<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
@@ -60,5 +61,6 @@ export default function AdminReview(){
           })}</tbody>
         </table></div>}
     </section>
+    <AdminOrders/>
   </>;
 }

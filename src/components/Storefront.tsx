@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {Search} from 'lucide-react';
 import {roleHome} from '../lib/roleHome';
+import {rememberReferral,bindReferral} from '../lib/referral';
 import Navigation from './Navigation';
 import Hero from './Hero';
 import CategoryBanner from './CategoryBanner';
@@ -16,7 +17,7 @@ import {productDetail,type Selection,fetchStorefrontData,queryString,categoryInf
 import '../app/showroom.css';
 import '../app/catalogue.css';
 
-export default function Storefront({slug='',productSlug=''}:{slug?:string;productSlug?:string}){
+export default function Storefront({slug='',productSlug='',referral}:{slug?:string;productSlug?:string;referral?:string}){
   const router=useRouter();
   const theme=themes.find(t=>t.slug===slug);
   const [catalogue,setCatalogue]=useState<Catalogue>();
@@ -94,12 +95,8 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
   },[currentUser,attempt]);
 
   useEffect(()=>{
-    if(!productSlug)return;
-    const code=new URLSearchParams(location.search).get('ref');
-    if(code&&/^DRP-[A-Z0-9]{1,12}$/.test(code)){
-      try{sessionStorage.setItem('drapexis-last-link',JSON.stringify({code,slug:productSlug}))}catch{}
-    }
-  },[productSlug]);
+    if(referral)rememberReferral(referral,productSlug);
+  },[referral,productSlug]);
 
   async function update(kind:Collection,p:Product,remove=false,selection?:Selection){
     if(!getStoredToken()){router.push('/login?next='+encodeURIComponent(location.pathname+location.hash));return}
@@ -116,15 +113,7 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
     try{
       const items=await changeCollection(kind,p.id,remove,selection,lines.find(line=>line.id===p.id)?.itemId);
       sync(kind,items);
-      if(kind==='cart'&&!remove){
-        try{
-          const link=JSON.parse(sessionStorage.getItem('drapexis-last-link')||'null');
-          if(link?.slug===p.slug){
-            sessionStorage.setItem('drapexis-order-ref',JSON.stringify({...link,userId:currentUser.id}));
-            sessionStorage.removeItem('drapexis-last-link');
-          }
-        }catch{}
-      }
+      if(kind==='cart'&&!remove)bindReferral(p.slug,currentUser.id);
       setNotice(p.name+(remove?' removed from ':' added to ')+kind+'.');
     }catch{setNotice('Could not confirm the '+kind+' update. Refresh to check its status.')}
     finally{setBusy(false)}
@@ -309,7 +298,7 @@ export default function Storefront({slug='',productSlug=''}:{slug?:string;produc
       {view&&!currentUser?<Link href="/login">Sign in to view your {view.toLowerCase()} →</Link>:
         view&&offline?<div className="shopMessage">Could not load your {view.toLowerCase()}. <button onClick={()=>retry(n=>n+1)}>Try again</button></div>:<>
           {(view||failed)&&sort==='popular'&&!source.some(p=>p.popularity!=null)&&<p>Popularity data unavailable. Showing featured order.</p>}
-          {view==='Bag'&&<p>Cart subtotal · {money(subtotal)}</p>}
+          {view==='Bag'&&<p>Cart subtotal · {money(subtotal)} {subtotal>0&&<Link href="/checkout">Proceed to Checkout</Link>}</p>}
           <div className="shelf">{filtered.map(p=>card(p))}</div>
           {!invalid&&!filtered.length&&<p>{!category&&!query&&!min&&!max&&!view?'No products have been published yet.':'No matching products. Try another category or reset the filters.'}</p>}
         </>}

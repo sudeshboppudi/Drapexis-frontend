@@ -44,3 +44,15 @@
 .reviewButtons{display:flex;gap:8px;flex-wrap:wrap;text-transform:capitalize}
 .reviewButtons button[aria-pressed=true]{color:#1e160e;background:var(--gold)}
 @media(max-width:1180px){.ptWorkspace{grid-template-columns:100%}.ptWorkspace nav{display:flex;justify-content:flex-start;position:static;overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}}
+
+.inventoryEdit,.partnerSale{border-top:1px solid var(--edge);padding:18px 0}
+.inventoryTitle,.inventoryActions,.saleLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.inventoryTitle h3{margin:0}
+.inventoryActions .ptGold{width:auto}
+.inventoryActions [role=switch] span{width:28px;border-radius:20px;padding:3px;background:#686158}
+.inventoryActions [role=switch] span:after{content:'';display:block;background:white;width:10px;height:10px;border-radius:50%}
+.inventoryActions [aria-checked=true] span{background:#936626}
+.inventoryActions [aria-checked=true] span:after{margin-left:auto}
+.partnerSale summary{cursor:pointer;color:var(--gold)}
+.saleLine{padding:8px 0}
+.ptWorkspace #partner-orders{margin-top:24px}
