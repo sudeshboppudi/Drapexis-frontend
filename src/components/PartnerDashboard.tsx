@@ -19,6 +19,7 @@ import { request, normalizeProduct, uploadProductImage } from "../lib/shopApi";
 import { roleHome } from "../lib/roleHome";
 import { money, type Product } from "../lib/catalogue";
 import "../app/partner.css";
+import { OrmoLogo } from "./OrmoLogo";
 
 type Role = "seller" | "reseller" | "admin";
 type Item = {
@@ -336,9 +337,7 @@ export default function PartnerDashboard({ portal }: { portal: Role }) {
   return (
     <main className="partner">
       <header>
-        <a href="/" className="ptLogo">
-          DRAPEXIS
-        </a>
+        <OrmoLogo size="sm" />
         <a href="/#collections">Shop</a>
         {identity && (
           <>

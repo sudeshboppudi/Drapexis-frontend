@@ -11,6 +11,7 @@ import {
   loginUser,
   registerUser,
 } from "../lib/api";
+import { OrmoLogo } from "./OrmoLogo";
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
@@ -317,12 +318,9 @@ export default function PortalClient({ portal }: { portal: string }) {
         margin: "0 auto",
       }}
     >
-      <Link
-        href="/"
-        style={{ fontSize: "14px", textDecoration: "none", color: "#333" }}
-      >
-        ← Drapexis home
-      </Link>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+        ← <OrmoLogo size="sm" />
+      </span>
 
       <div
         style={{
@@ -365,7 +363,7 @@ export default function PortalClient({ portal }: { portal: string }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@drapexis.com"
+              placeholder="you@ormo.com"
               style={inputStyle}
             />
           </label>
@@ -387,7 +385,7 @@ export default function PortalClient({ portal }: { portal: string }) {
             {submitting ? "Signing in..." : "Sign in"}
           </button>
           <p style={{ fontSize: "14px", marginTop: "8px" }}>
-            New to Drapexis?{" "}
+            New to ORMO?{" "}
             <Link
               href="/register"
               style={{ textDecoration: "underline", color: "#111" }}
@@ -421,7 +419,7 @@ export default function PortalClient({ portal }: { portal: string }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@drapexis.com"
+              placeholder="you@ormo.com"
               style={inputStyle}
             />
           </label>
