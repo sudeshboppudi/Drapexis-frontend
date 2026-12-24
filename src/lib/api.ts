@@ -149,3 +149,41 @@ export async function fetchCurrentUser(token: string): Promise<AuthUser> {
 
   return data.user || data.data || data;
 }
+
+export interface ContactEnquiryPayload {
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  message: string;
+}
+
+export interface ContactEnquiryResponse {
+  message: string;
+  enquiry: {
+    id: string;
+    createdAt: string;
+  };
+}
+
+export async function submitContactEnquiry(
+  payload: ContactEnquiryPayload,
+): Promise<ContactEnquiryResponse> {
+  const res = await fetch(`${API_URL}/contact`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    throw new Error(
+      data?.error ||
+        data?.message ||
+        "Unable to submit your message right now. Please try again.",
+    );
+  }
+
+  return data as ContactEnquiryResponse;
+}

@@ -722,7 +722,11 @@ export default function Storefront({
             </a>
           );
         })}
-        <p>© 2026 ORMO · Prices in INR</p>
+        <p>
+          <a href="/contact">Contact Us</a> ·{" "}
+          <a href="mailto:ormo@inforasoftwares.com">ormo@inforasoftwares.com</a>{" "}
+          · © 2026 ORMO · Prices in INR
+        </p>
       </footer>
     </main>
   );
